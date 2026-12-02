@@ -90,7 +90,7 @@ Sonrası: eksik ölçüde kapatılabilir "Profilin %X tamam" kartı; "Bana yakı
 
 **Ayarlar:** hesap, profil ve ölçüler, ölçü gizliliği, bildirim tercihleri, engellenen hesaplar, hesabı ve tüm verileri sil.
 
-**Admin (`/admin`):** onay kuyruğu (onayla / reddet + sebep) · şikayetler (kombin, deneme, kullanıcı; gizle / sil / uyar / askıya al) · roller (creator ver/al, "güvenilir") · ürünler (kırık link, satışta olmayan) · markalar (birleştirme) · öne çıkan kombinler.
+**Admin (`/admin`):** onay kuyruğu (onayla / reddet + sebep) · şikayetler (kombin, deneme, kullanıcı; gizle / sil / uyar / askıya al) · roller (creator ver/al, "güvenilir") · ürünler (kırık link, satışta olmayan) · markalar (birleştirme) · öne çıkan kombinler · istatistik (tıklamalar, kampanya hunisi: ziyaret → kayıt → deneme ekleyen → tıklama).
 
 ## 6. Teknik tercihler
 
@@ -98,7 +98,8 @@ Sonrası: eksik ölçüde kapatılabilir "Profilin %X tamam" kartı; "Bana yakı
 - İş mantığı (yakınlık, akış sıralaması, arama, gizlilik maskeleme, moderasyon kuralları) veritabanında (SQL fonksiyonları, RLS) veya paylaşılan TS'de; React bileşenlerinde değil
 - Arama: Postgres + `unaccent` + `pg_trgm`
 - Fotoğraflar: tarayıcıda küçült (~1600px), EXIF/konum temizle
-- "Mağazada gör" → `/git/[productId]?from=look|tryon&id=…` → `link_clicks` kaydı → mağaza (varsa affiliate linki)
+- "Mağazada gör" → `/git/[productId]?from=look|tryon&id=…` → `track_click` → `link_clicks` kaydı → mağaza (varsa affiliate linki; `{click_id}` ve `{ref}` yer tutucuları doldurulur)
+- Kampanya takibi: `?ref=kod` veya `utm_*` ile gelen ziyaret `proxy.ts`'de `mx_kampanya` çerezine (30 gün, sadece kod) yazılır ve `campaign_visits`'e sayılır; kayıt olunca `profile_private.acquisition`'a bir kez yazılır. Botlar/önizlemeler sayılmaz; tekrarlar günlük tuzlu özetle (`visitor_hash`) ayıklanır, IP saklanmaz. Rapor: `/admin?sekme=istatistik` (`admin_click_stats`)
 - Takip akışı v1'de sorgu anında hesaplanır, tek fonksiyonda
 - Deploy: Vercel (bölge `fra1`, veritabanıyla aynı) + Supabase; `main` push = otomatik yayın
 - PWA manifest + ikon
@@ -113,7 +114,7 @@ Migration'lar `supabase/migrations/` altında. Özet:
 - `brands`, `products` (mağaza, url, affiliate_url, görsel, fiyat, `in_stock`, `last_checked_at`, gelişmiş özellikler `attributes`)
 - `looks` (+ `look_notes`: iç kullanım ilham notu), `look_photos`, `look_items`
 - `tryons` (status pending|published|rejected|hidden|removed, `is_first`, kişi başı kombin başına bir), `tryon_measurements` (snapshot, sadece sahibine), `tryon_photos`, `tryon_items` (worn same|similar|not_worn)
-- `look_likes`, `tryon_likes`, `look_saves`, `notifications`, `reports` (look|tryon|user), `link_clicks`
+- `look_likes`, `tryon_likes`, `look_saves`, `notifications`, `reports` (look|tryon|user), `link_clicks` (+ kampanya, `visitor_hash`), `campaign_visits`, `visitor_salts` (günlük, ertesi gün silinir)
 
 **Kurallar:** maskelenmemiş ölçü sadece sahibine · yayında olmayan deneme sadece sahibi ve admine · kombin oluşturma `role in (creator, admin)`, rolü sadece admin değiştirir · engellenen kişi engelleyenin içeriğini göremez, takip edemez, kombinini deneyemez; takipler iki yönde silinir · yeni deneme güvenilir/creator/admin ise yayında, değilse onay bekler · kombinin ilk yayınlanan denemesi `is_first`.
 
