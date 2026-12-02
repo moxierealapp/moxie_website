@@ -13,7 +13,7 @@ export default function KvkkPage() {
         <li><b>Hesap bilgileri:</b> e-posta adresi, kullanıcı adı, görünen ad, doğum yılı, profil fotoğrafı.</li>
         <li><b>Vücut ölçüleri (açık rızaya bağlı):</b> boy, kilo, göğüs, bel, kalça, bacak iç boyu, ayakkabı numarası, genelde giydiğin bedenler, vücut tipi.</li>
         <li><b>Denemeler ve kombinler:</b> yüklediğin fotoğraflar, aldığın bedenler, fit ve kumaş notları, açıklamalar; deneme anındaki ölçülerinin bir kopyası.</li>
-        <li><b>Kullanım verileri:</b> takip, engelleme, beğeni, kaydetme, bildirim ve şikayet kayıtları; &quot;Mağazada gör&quot; tıklamaları.</li>
+        <li><b>Kullanım verileri:</b> takip, engelleme, beğeni, kaydetme, bildirim ve şikayet kayıtları; &quot;Mağazada gör&quot; tıklamaları; bir kampanya linkiyle (ör. bir içerik üreticisinin paylaştığı link) geldiysen o kampanyanın kodu.</li>
       </ul>
 
       <h2>Hangi amaçla?</h2>
@@ -31,6 +31,9 @@ export default function KvkkPage() {
 
       <h2>Görünürlük</h2>
       <p>Her ölçünün başkalarına nasıl görüneceğini sen seçersin: herkese açık, aralık olarak (ör. 60–65 kg) ya da gizli. Gizli ölçüler yalnızca eşleştirmede kullanılır, hiçbir yerde ham değer olarak gösterilmez. Ölçü değerlerine göre kullanıcı listelenemez.</p>
+
+      <h2>Ölçüm ve çerezler</h2>
+      <p>Giriş yapabilmen için gerekli oturum çerezlerini kullanırız. Bir kampanya linkiyle geldiysen, hangi kampanyadan geldiğini 30 gün boyunca <code>mx_kampanya</code> çerezinde tutarız; bu çerez sadece kampanya kodunu içerir, seni tanımlayan bir bilgi içermez. Mağaza tıklamalarını ve kampanya ziyaretlerini sayarken IP adresini ve tarayıcı bilgisini saklamayız; aynı gün içindeki tekrarları ayırt etmek için bunlardan, her gün yenilenen gizli bir anahtarla geri döndürülemez bir özet üretiriz. Anahtar ertesi gün silindiği için farklı günlerdeki kayıtlar birbirine bağlanamaz.</p>
 
       <h2>Fotoğraflar</h2>
       <p>Fotoğrafların yüklenmeden önce cihazında küçültülür ve konum dahil gizli bilgileri (EXIF) silinir.</p>

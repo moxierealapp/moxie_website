@@ -1,4 +1,7 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { CAMPAIGN_COOKIE, decodeCampaign } from "@/lib/domain/attribution";
+import { createClient } from "@/lib/supabase/server";
 import { getMyMeasurements, getViewer } from "@/lib/viewer";
 import { Onboarding } from "./Onboarding";
 
@@ -9,6 +12,12 @@ export default async function WelcomePage(props: PageProps<"/hosgeldin">) {
   const viewer = await getViewer();
   if (!viewer) redirect("/giris?mod=kayit");
   const measurements = await getMyMeasurements();
+
+  // E-postayla kayıtta doğrulama kapalıysa kullanıcı callback'e uğramaz; kampanyayı burada da yaz
+  if (!viewer.priv.onboarding_done) {
+    const campaign = decodeCampaign((await cookies()).get(CAMPAIGN_COOKIE)?.value);
+    if (Object.keys(campaign).length) await (await createClient()).rpc("set_acquisition", { p_campaign: campaign });
+  }
 
   let start = Number(adim) || (viewer.priv.onboarding_done ? 10 : viewer.priv.onboarding_step);
   // Zorunlu adımlar bitmeden ileri atlanamaz

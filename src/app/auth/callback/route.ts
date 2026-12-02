@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { CAMPAIGN_COOKIE, decodeCampaign } from "@/lib/domain/attribution";
 import { createClient } from "@/lib/supabase/server";
 
 // OAuth (Google), e-posta doğrulama ve şifre sıfırlama bağlantıları buraya döner.
@@ -13,6 +14,10 @@ export async function GET(request: NextRequest) {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
   if (error || !data.user) return NextResponse.redirect(`${origin}/giris?hata=1`);
+
+  // Kampanya linkiyle geldiyse kaydı o kampanyaya yaz (sadece ilk seferde yazılır)
+  const campaign = decodeCampaign(request.cookies.get(CAMPAIGN_COOKIE)?.value);
+  if (Object.keys(campaign).length) await supabase.rpc("set_acquisition", { p_campaign: campaign });
 
   if (next === "/sifre-yenile") return NextResponse.redirect(`${origin}${next}`);
 
