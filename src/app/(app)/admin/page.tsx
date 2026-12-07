@@ -4,6 +4,7 @@ import { BackButton } from "@/components/BackButton";
 import type { LookCard, TryonDetail } from "@/lib/domain/types";
 import { createClient } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/viewer";
+import { type ClickStats, Stats } from "./Stats";
 import { type AdminUser, BrandAdmin, type CheckProduct, Featured, ProductsCheck, Queue, type ReportGroup, Reports, Users } from "./AdminClient";
 
 export const metadata = { title: "Admin" };
@@ -15,6 +16,7 @@ const TABS = [
   ["urunler", "Ürünler", "products_check"],
   ["markalar", "Markalar", null],
   ["one-cikanlar", "Öne çıkanlar", null],
+  ["istatistik", "İstatistik", null],
 ] as const;
 
 export default async function AdminPage(props: PageProps<"/admin">) {
@@ -51,6 +53,10 @@ export default async function AdminPage(props: PageProps<"/admin">) {
     const { data: all } = await supabase.from("brands").select("id, name, slug, aliases").order("name");
     const counts = Object.fromEntries((data ?? []).map((b: { id: string; post_count: number }) => [b.id, b.post_count]));
     content = <BrandAdmin brands={(all ?? []).map((b) => ({ ...b, post_count: counts[b.id] ?? 0 }))} />;
+  } else if (tab === "istatistik") {
+    const days = [7, 30, 90].includes(Number(sp.gun)) ? Number(sp.gun) : 30;
+    const { data } = await supabase.rpc("admin_click_stats", { p_days: days });
+    content = <Stats stats={(data ?? null) as ClickStats | null} />;
   } else {
     const { data } = await supabase.rpc("feed_explore", { p_limit: 50 });
     content = <Featured looks={(data ?? []) as LookCard[]} />;
@@ -61,7 +67,11 @@ export default async function AdminPage(props: PageProps<"/admin">) {
       <header className="flex items-center gap-3">
         <BackButton fallback="/ayarlar" />
         <h1 className="font-serif text-2xl">Admin</h1>
-        {stats?.clicks_7d != null && <span className="ml-auto text-xs text-muted">Son 7 gün: {stats.clicks_7d} mağaza tıklaması</span>}
+        {stats?.clicks_7d != null && (
+          <Link href="/admin?sekme=istatistik" className="ml-auto text-xs text-muted underline-offset-2 hover:underline">
+            Son 7 gün: {stats.clicks_7d} mağaza tıklaması
+          </Link>
+        )}
       </header>
       <nav className="no-scrollbar mt-4 flex gap-5 overflow-x-auto border-b border-line text-sm">
         {TABS.map(([k, label, stat]) => {

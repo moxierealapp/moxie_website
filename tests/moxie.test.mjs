@@ -283,6 +283,40 @@ test("Mağazada gör: tıklama kaydedilir; satışta olmayanın linki pasif", as
   await users.admin.client.rpc("admin_mark_product", { p_id: ids.p1, p_in_stock: true });
 });
 
+test("tıklama takibi: bot sayılmaz, tekrar tıklama tekilleşir, kampanya hunisi, IP saklanmaz", async () => {
+  const ip = `10.${run.length}.0.7`;
+  const click = (extra) => anon().rpc("track_click", {
+    p_product: ids.p2, p_source_type: "look", p_source_id: ids.look,
+    p_campaign: { ref: `t${run}` }, p_ip: ip, p_ua: "Mozilla/5.0 test", p_bot: false, ...extra,
+  });
+  const count = async () => (await admin.from("link_clicks").select("*", { count: "exact", head: true }).eq("product_id", ids.p2)).count;
+  const before = await count();
+  assert.equal((await click()).data, "https://shop.mango.com/tr/gomlek");
+  await click();                                            // 30 dk içinde aynı kişi: sayılmaz
+  await click({ p_bot: true, p_ua: "WhatsApp/2.0" });       // link önizlemesi: sayılmaz
+  await click({ p_ip: "10.9.9.9" });                        // başka kişi: sayılır
+  assert.equal(await count(), before + 2);
+  const { data: rows } = await admin.from("link_clicks").select("ref, visitor_hash").eq("product_id", ids.p2).not("ref", "is", null);
+  assert.ok(rows.every((r) => r.ref === `t${run}` && /^[0-9a-f]{64}$/.test(r.visitor_hash)), "IP değil özet saklanır");
+
+  await anon().rpc("track_visit", { p_campaign: { ref: `t${run}` }, p_path: "/u/x", p_ip: ip, p_ua: "UA" });
+  await anon().rpc("track_visit", { p_campaign: { ref: `t${run}` }, p_path: "/u/x", p_ip: ip, p_ua: "UA" });
+  await users.d.client.rpc("set_acquisition", { p_campaign: { ref: `t${run}` } });
+  await users.d.client.rpc("set_acquisition", { p_campaign: { ref: "baska" } });
+  const { data: priv } = await admin.from("profile_private").select("acquisition").eq("user_id", users.d.id).single();
+  assert.equal(priv.acquisition.ref, `t${run}`, "ilk kampanya korunur");
+
+  assert.ok((await anon().from("link_clicks").select("id")).error, "anon tıklamaları okuyamaz");
+  assert.ok((await anon().from("campaign_visits").select("id")).error, "anon ziyaretleri okuyamaz");
+  assert.ok((await users.c.client.rpc("admin_click_stats", { p_days: 7 })).error, "normal kullanıcı istatistiği göremez");
+  const { data: stats, error } = await users.admin.client.rpc("admin_click_stats", { p_days: 7 });
+  assert.ifError(error);
+  const c = stats.campaigns.find((x) => x.campaign === `t${run}`);
+  assert.deepEqual([c.visits, c.signups, c.clicks], [1, 1, 2]);
+
+  await admin.from("campaign_visits").delete().eq("ref", `t${run}`);
+});
+
 test("ürün sayfası: beden özeti ve denemeler", async () => {
   const { data } = await users.b.client.rpc("get_product", { p_id: ids.p1 });
   assert.equal(data.summary.count, 1);
